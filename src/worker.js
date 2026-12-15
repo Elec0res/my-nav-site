@@ -227,7 +227,7 @@ async function handleApiRequest(request, env, ctx) {
       case 'auth':
         if (request.method === 'POST' && id === 'login') {
           const { password } = await request.json();
-          const correctPassword = env.ADMIN_PASSWORD || 'password123'; 
+          const correctPassword = env.ADMIN_PASSWORD; 
           
           if (password === correctPassword) {
             return jsonResponse({ success: true });
@@ -464,12 +464,51 @@ async function handleApiRequest(request, env, ctx) {
   }
 }
 
+// Protect the HTML, static assets and all API routes with the same session.
+const signIn = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>私人导航 · 登录</title>
+<style>*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;min-height:100dvh;background:#edf3f3;color:#183d3d;font:16px system-ui}form{width:min(90vw,380px);background:white;border-radius:20px;box-shadow:0 15px 50px #14393812;padding:36px}h1{font-size:26px;margin:8px 0 26px}small{color:#28776b;letter-spacing:2px}input,button{width:100%;margin-top:12px;border:1px solid #cbdad8;border-radius:9px;font:inherit;padding:13px}button{background:#146057;color:white;cursor:pointer}p{color:#ad3d2c}</style>
+<form method="post" action="/_login"><small>ELECORES</small><h1>私人导航</h1><label>访问密码<input type="password" name="password" autocomplete="current-password" required autofocus maxlength="256"></label><!--message--><button>登录</button></form></html>`;
+const encoder = new TextEncoder();
+async function signature(key, value) {
+  const bytes = await crypto.subtle.sign('HMAC', key, encoder.encode(value));
+  return btoa(String.fromCharCode(...new Uint8Array(bytes)));
+}
+function privatePage(body, status, extra = {}) {
+  return new Response(body, {status, headers: {
+    'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store',
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+    ...extra
+  }});
+}
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/api')) {
-      return handleApiRequest(request, env, ctx);
+    if (url.protocol !== 'https:') return Response.redirect('https://' + url.host + url.pathname + url.search, 308);
+    if (!env.ADMIN_PASSWORD) return privatePage('站点尚未开放', 503);
+    const writing = !['GET', 'HEAD'].includes(request.method);
+    if (writing && request.headers.get('Origin') !== url.origin) return privatePage('Forbidden', 403);
+    const key = await crypto.subtle.importKey('raw', encoder.encode(env.ADMIN_PASSWORD), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
+    const cookie = '__Host-nav';
+    const flags = '; HttpOnly; Secure; SameSite=Strict; Path=/';
+    if (url.pathname === '/_logout') return privatePage(null, 303, {Location: '/', 'Set-Cookie': cookie + '=; Max-Age=0' + flags});
+    if (url.pathname === '/_login' && request.method === 'POST') {
+      if (!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded')) return privatePage('Invalid form', 400);
+      const form = await request.formData();
+      if (form.get('password') !== env.ADMIN_PASSWORD) return privatePage(signIn.replace('<!--message-->', '<p>密码错误，请重试</p>'), 401);
+      const payload = (Date.now() + 43200000) + '.' + crypto.randomUUID();
+      const token = payload + '.' + await signature(key, url.host + ':' + payload);
+      return privatePage(null, 303, {Location: '/', 'Set-Cookie': cookie + '=' + token + '; Max-Age=43200' + flags});
     }
-    return env.ASSETS.fetch(request);
+    const match = request.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-nav=(\d+)\.([a-f0-9-]+)\.([^;]+)/);
+    if (!match || Number(match[1]) <= Date.now() || match[3] !== await signature(key, url.host + ':' + match[1] + '.' + match[2])) {
+      return url.pathname.startsWith('/api') ? new Response('Unauthorized', {status: 401, headers: {'Cache-Control':'no-store'}}) : privatePage(signIn, 200);
+    }
+    const response = url.pathname.startsWith('/api') ? await handleApiRequest(request, env, ctx) : await env.ASSETS.fetch(request);
+    const result = new Response(response.body, response);
+    result.headers.set('Cache-Control', 'private, no-store');
+    result.headers.set('X-Frame-Options', 'DENY');
+    result.headers.set('Referrer-Policy', 'no-referrer');
+    result.headers.delete('Access-Control-Allow-Origin');
+    return result;
   }
 };
