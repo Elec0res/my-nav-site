@@ -2284,6 +2284,7 @@
                 state.siteGroups = siteGroups || [];
                 state.userPreferences = preferences || {};
                 state.showFrequentSites = state.userPreferences.show_frequent_sites !== 'false';
+                if (state.isLoggedIn) renderAll();
             } catch (error) {
                 console.error("Failed to load initial data:", error);
                 const errorMsg = `${translations[state.currentLanguage].dataLoadFailed} (Status: ${error.status || 'N/A'})`;
