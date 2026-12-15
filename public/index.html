@@ -703,6 +703,15 @@
         .save-sites-order-btn:hover {
             background: rgba(139, 92, 246, 1);
         }
+    /* Keep labels legible over user-selected photographs. */
+        #app-container { --surface: rgba(15,23,42,.86); --raised: #233653; --wash: rgba(10,19,35,.63); }
+        body.light-mode #app-container { --surface: rgba(255,255,255,.89); --raised: #fff; --wash: rgba(241,245,249,.70); --text-muted: #475569; }
+        #content-area { background: var(--wash); }
+        #sidebar, #app-container header, #content-area .frequent-site-item, #content-area a.bg-opacity-20 { background-color: var(--surface); }
+        #content-area .frequent-site-item:hover, #content-area a.bg-opacity-20:hover { background-color: var(--raised); box-shadow: 0 5px 18px #10244121; }
+        #content-area a.bg-opacity-20 { border-radius: 14px; }
+        #content-area .site-tag { font-size: 11px; }
+        #sidebar h1 { font-size: 21px; }
     </style>
 </head>
 <body class="bg-gray-900 text-white">
@@ -745,29 +754,29 @@
                             <div class="web-search-container">
                                 <div class="search-engine-dropdown">
                                     <button id="search-engine-toggle" class="search-engine-toggle">
-                                        <img id="current-engine-icon" src="https://imge.ssss.bio/file/1759485742174_www.google.com-favicon-large.ico" alt="Search Engine" />
+                                        <img id="current-engine-icon" src="/api/favicon?host=www.google.com" alt="Search Engine" />
                                         <span id="current-engine-name" class="engine-name">Google</span>
                                         <i data-lucide="chevron-down" class="dropdown-arrow"></i>
                                     </button>
                                     <div id="search-engine-menu" class="search-engine-menu hidden">
                                         <button class="search-engine-option" data-engine="google">
-                                            <img src="https://imge.ssss.bio/file/1759485742174_www.google.com-favicon-large.ico" alt="Google" />
+                                            <img src="/api/favicon?host=www.google.com" alt="Google" />
                                             <span>Google</span>
                                         </button>
                                         <button class="search-engine-option" data-engine="baidu">
-                                            <img src="https://www.baidu.com/favicon.ico" alt="百度" />
+                                            <img src="/api/favicon?host=www.baidu.com" alt="百度" />
                                             <span>百度</span>
                                         </button>
                                         <button class="search-engine-option" data-engine="bing">
-                                            <img src="https://www.bing.com/favicon.ico" alt="Bing" />
+                                            <img src="/api/favicon?host=www.bing.com" alt="Bing" />
                                             <span>Bing</span>
                                         </button>
                                         <button class="search-engine-option" data-engine="duckduckgo">
-                                            <img src="https://imge.ssss.bio/file/1759485743385_duckduckgo.com-favicon-large.ico" alt="DuckDuckGo" />
+                                            <img src="/api/favicon?host=duckduckgo.com" alt="DuckDuckGo" />
                                             <span>DuckDuckGo</span>
                                         </button>
                                         <button class="search-engine-option" data-engine="yandex">
-                                            <img src="https://yandex.com/favicon.ico" alt="Yandex" />
+                                            <img src="/api/favicon?host=yandex.com" alt="Yandex" />
                                             <span>Yandex</span>
                                         </button>
                                     </div>
@@ -974,27 +983,27 @@
             google: {
                 name: 'Google',
                 url: 'https://www.google.com/search?q=',
-                icon: 'https://www.google.com/favicon.ico'
+                icon: '/api/favicon?host=www.google.com'
             },
             baidu: {
                 name: '百度',
                 url: 'https://www.baidu.com/s?wd=',
-                icon: 'https://www.baidu.com/favicon.ico'
+                icon: '/api/favicon?host=www.baidu.com'
             },
             bing: {
                 name: 'Bing',
                 url: 'https://www.bing.com/search?q=',
-                icon: 'https://www.bing.com/favicon.ico'
+                icon: '/api/favicon?host=www.bing.com'
             },
             duckduckgo: {
                 name: 'DuckDuckGo',
                 url: 'https://duckduckgo.com/?q=',
-                icon: 'https://duckduckgo.com/favicon.ico'
+                icon: '/api/favicon?host=duckduckgo.com'
             },
             yandex: {
                 name: 'Yandex',
                 url: 'https://yandex.com/search/?text=',
-                icon: 'https://yandex.com/favicon.ico'
+                icon: '/api/favicon?host=yandex.com'
             }
         };
 
